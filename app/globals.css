@@ -1,0 +1,134 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0a0a0a;
+  --accent: #1e6fff;
+  --ok: #0a7c53;
+  --warn: #c0392b;
+  --muted: #5c6066;
+  --rule: #e5e5e5;
+  --paper: #fafaf8;
+  --paper-2: #f2f2ef;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-inter-tight), "Inter Tight", system-ui, sans-serif;
+  font-feature-settings: "cv01", "cv03", "ss01";
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Doctrine: sharp corners everywhere except status pills */
+.pill {
+  border-radius: 999px;
+}
+
+/* Mono numerics / labels / stamps */
+.mono {
+  font-family: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.serif-accent {
+  font-family: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+  font-style: italic;
+}
+
+/* Hairline rules */
+.hairline {
+  border-color: var(--rule);
+}
+
+/* Loading skeleton shimmer */
+@keyframes skeleton-pulse {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton {
+  background: var(--paper-2);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* Toast slide-in */
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.18s ease-out;
+}
+
+/* Executed status transition flash */
+@keyframes status-flash {
+  0% {
+    background: rgba(10, 124, 83, 0.18);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.status-flash {
+  animation: status-flash 1.1s ease-out;
+}
+
+/* GE conversational surface (§4B) */
+.ge-surface {
+  font-family:
+    "Google Sans", "Product Sans", Roboto, system-ui, sans-serif;
+}
+
+.ge-bubble {
+  border-radius: 18px;
+}
+
+/* thin custom scrollbars, doctrine-flat */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d6d6d2;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Focus ring — accent, sharp */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

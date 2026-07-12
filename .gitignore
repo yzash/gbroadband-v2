@@ -1,0 +1,11 @@
+/node_modules
+/.next
+/out
+/build
+*.tsbuildinfo
+next-env.d.ts
+.env.local
+.env*.local
+/data/sdal.db
+/data/sdal.db-*
+.DS_Store
