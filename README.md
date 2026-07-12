@@ -67,6 +67,32 @@ through the human Approve button. `run_sql` is read-only and guarded (single `SE
 forbidden-keyword rejection, auto `LIMIT 200`, read-only connection, 2s ceiling); the executed
 SQL is shown under the answer.
 
+## Deployment (persistent-disk host)
+
+The app writes SQLite at runtime (proposals, audit, learn cycle, reset), so it needs a
+host with a **persistent writable disk** — not a read-only serverless filesystem. Point the
+`DATA_DIR` env var at the mounted volume; everything else runs as built. (This is why plain
+Vercel serverless doesn't fit without a hosted DB.)
+
+**Render** (`render.yaml` included):
+1. Push this repo to GitHub, then in Render: **New → Blueprint** and select it.
+2. Render provisions a web service + a 1 GB disk mounted at `/var/data` (`DATA_DIR=/var/data`).
+3. Optional: set `GEMINI_API_KEY` (and `DEMO_MODE=live`) in the dashboard for live Gemini.
+
+First request seeds the DB into the volume (~5 s), then it persists across restarts.
+
+**Fly.io / Railway / any container host** (`Dockerfile` + `fly.toml` included):
+```bash
+fly launch --no-deploy          # or set your own app name in fly.toml
+fly volumes create sdal_data --size 1 --region sin
+fly deploy
+fly secrets set GEMINI_API_KEY=... DEMO_MODE=live   # optional, for live mode
+```
+The container mounts the volume at `/data` (`DATA_DIR=/data`). The same image runs on
+Railway (add a volume, set `DATA_DIR` to its mount path).
+
+`DATA_DIR` defaults to `./data` when unset, so local dev is unaffected.
+
 ## Tech
 
 Next.js 14 (App Router, TypeScript) · Tailwind (DevX Doctrine tokens) ·

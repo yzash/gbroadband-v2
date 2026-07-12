@@ -1,0 +1,26 @@
+# Render blueprint — deploy the SDAL demo with a persistent disk for its SQLite DB.
+# Create → Blueprint in the Render dashboard, point it at this repo, and set
+# GEMINI_API_KEY if you want live Gemini (otherwise it runs in canned mode).
+services:
+  - type: web
+    name: sdal-demo
+    runtime: node
+    plan: starter
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22.11.0"
+      - key: DATA_DIR
+        value: /var/data
+      - key: DEMO_MODE
+        value: canned
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: GEMINI_API_KEY
+        sync: false # set in the dashboard to enable live mode
+    disk:
+      name: sdal-data
+      mountPath: /var/data
+      sizeGB: 1

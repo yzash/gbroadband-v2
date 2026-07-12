@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+data/sdal.db
+data/sdal.db-*
+npm-debug.log*
+.env.local
+.env*.local
+*.md

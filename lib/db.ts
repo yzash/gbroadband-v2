@@ -2,7 +2,11 @@ import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
 
-export const DB_PATH = path.join(process.cwd(), "data", "sdal.db");
+// Writable DB location. Defaults to ./data (local dev); on a hosted platform
+// set DATA_DIR to a persistent-volume mount (e.g. /var/data on Render, /data
+// on Fly) so proposals, audit, and learn state survive restarts.
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
+export const DB_PATH = path.join(DATA_DIR, "sdal.db");
 
 function ensureDir() {
   const dir = path.dirname(DB_PATH);
