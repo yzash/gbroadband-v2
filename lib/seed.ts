@@ -459,7 +459,7 @@ function seedHistory(
     // Acted historical proposals (dispatch / notify_credit), executed.
     let idx = 0;
     for (const lineId of actedLines) {
-      const weeksAgo = rng.int(1, 8);
+      const weeksAgo = rng.uniform(0.3, 7.8);
       const created = new Date(now.getTime() - weeksAgo * 7 * DAY - rng.uniform(0, 3) * DAY);
       const decided = new Date(created.getTime() + rng.uniform(0.2, 2) * HOUR_MS);
       const executed = new Date(decided.getTime() + rng.uniform(0.1, 1) * HOUR_MS);
@@ -491,7 +491,7 @@ function seedHistory(
 
     // Holdout outcomes (no proposal): ~58% good — the counterfactual.
     for (const lineId of holdoutLines) {
-      const weeksAgo = rng.int(1, 8);
+      const weeksAgo = rng.uniform(0.3, 7.8);
       const recorded = new Date(now.getTime() - weeksAgo * 7 * DAY - rng.uniform(0, 3) * DAY);
       const good = rng.bool(0.58);
       const outcomeKind = good

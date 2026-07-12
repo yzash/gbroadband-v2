@@ -39,17 +39,28 @@ export function getLearnData(): LearnData {
   const holdoutRate = rate(db, 1);
   const lift = Number(((actedRate - holdoutRate) * 100).toFixed(1));
 
-  // Weekly buckets over the last 8 weeks.
+  // Weekly buckets over the last 8 weeks; carry forward the last known rate
+  // through any empty bucket so the line reads as a trend, not a cliff.
   const series: LearnData["series"] = [];
   const WEEK = 7 * 24 * 3600 * 1000;
+  let lastActed = actedRate * 100;
+  let lastHoldout = holdoutRate * 100;
   for (let w = 7; w >= 0; w--) {
     const end = new Date(now.getTime() - w * WEEK);
     const start = new Date(end.getTime() - WEEK);
     const clause = `AND recorded_at >= '${start.toISOString()}' AND recorded_at < '${end.toISOString()}'`;
+    const actedCount = (
+      db.prepare(`SELECT COUNT(*) c FROM outcomes WHERE holdout=0 ${clause}`).get() as { c: number }
+    ).c;
+    const holdoutCount = (
+      db.prepare(`SELECT COUNT(*) c FROM outcomes WHERE holdout=1 ${clause}`).get() as { c: number }
+    ).c;
+    if (actedCount > 0) lastActed = rate(db, 0, clause) * 100;
+    if (holdoutCount > 0) lastHoldout = rate(db, 1, clause) * 100;
     series.push({
       week: end.toLocaleDateString("en-PH", { month: "short", day: "numeric" }),
-      acted: Number((rate(db, 0, clause) * 100).toFixed(1)),
-      holdout: Number((rate(db, 1, clause) * 100).toFixed(1)),
+      acted: Number(lastActed.toFixed(1)),
+      holdout: Number(lastHoldout.toFixed(1)),
     });
   }
 
