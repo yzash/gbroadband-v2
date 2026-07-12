@@ -1,0 +1,70 @@
+{
+  "entries": [
+    {
+      "id": "highest_churn",
+      "keywords": ["highest churn", "churn risk", "most at risk", "degraded lines highest", "which lines", "top lines", "worst lines", "priority lines"],
+      "grounding": "queue snapshot",
+      "tool": "query_queue",
+      "answer": "Right now 32 lines are degrading. The three highest-composite on-site cases are:\n\n1. •••6866 (VIP) — cabinet CAB-019, composite 0.73, ~4 hrs in degradation.\n2. •••6559 — cabinet CAB-047, composite 0.68.\n3. •••2168 — cabinet CAB-013, composite 0.57.\n\nAll three are isolated on-site faults, so a field dispatch is the right action. •••6866 is the clearest priority — a VIP with high churn risk approaching the repair window."
+    },
+    {
+      "id": "upstream",
+      "keywords": ["upstream", "fiber cut", "no dispatch", "which are upstream", "network fault", "shared fault"],
+      "grounding": "queue snapshot",
+      "tool": "query_queue",
+      "answer": "16 of the 32 degraded lines trace to a single shared upstream fault — an active fiber cut in zone Z-P-13 (Parañaque). Because a field truck cannot repair an upstream cut, these are flagged UPSTREAM — no dispatch. The correct action is a network-ops escalation plus proactive customer notification, with an optional goodwill credit for the highest-value accounts."
+    },
+    {
+      "id": "vip",
+      "keywords": ["vip", "high value", "premium customers", "vip degraded"],
+      "grounding": "queue snapshot",
+      "tool": "query_queue",
+      "answer": "5 VIP accounts are currently degrading. The most urgent is •••6866 on cabinet CAB-019 (composite 0.73) — an on-site fault worth an immediate high-priority dispatch. VIP status tie-breaks these accounts upward in the intervention queue."
+    },
+    {
+      "id": "propose_dispatch",
+      "keywords": ["propose dispatch", "draft dispatch", "propose an action", "draft a proposal", "dispatch for the top", "propose action for", "what should i do about the top"],
+      "grounding": "queue snapshot",
+      "tool": "query_queue",
+      "proposalTarget": "line:773",
+      "answer": "For the top line •••6866 (VIP, cabinet CAB-019) I've drafted a dispatch proposal to the territory vendor with a 6-hour repair window, flagged high priority. Review it below — nothing executes until you approve."
+    },
+    {
+      "id": "zones_no_competitor",
+      "keywords": ["unserved zones", "no competitor", "highest score", "build zones", "where to build", "acquisition zones", "score highest"],
+      "grounding": "zone scores",
+      "tool": "query_zones",
+      "answer": "The top unserved zones with no competitor present are:\n\n1. Z-V-36 (Valenzuela) — propensity 83.\n2. Z-M-26 (Makati) — propensity 74.\n3. Z-LP-14 (Las Piñas) — propensity 70, but currently SUPPRESSED by an active outage, so it's held out of sales targeting until the outage clears.\n\nZ-V-36 is the strongest build target: high new-residential index, strong density, and no competitor."
+    },
+    {
+      "id": "why_zone",
+      "keywords": ["why this zone", "why zone", "explain the zone", "why is z-v", "reason for zone"],
+      "grounding": "zone scores",
+      "tool": "query_zones",
+      "answer": "Zone Z-V-36 (Valenzuela) ranks #1 on build propensity (83). The score is new-residential index × population density × competitor gap: it has a high new-residential index, strong density, and — critically — no competitor present, which widens the competitor gap and lifts the composite. It is not suppressed, so it is eligible for a build tranche now."
+    },
+    {
+      "id": "propose_build",
+      "keywords": ["propose build", "build tranche", "budget shift", "draft build", "propose a build", "fund the zone"],
+      "grounding": "zone scores",
+      "proposalTarget": "zone:36",
+      "answer": "I've drafted a build tranche for zone Z-V-36 (Valenzuela), the #1 unserved target, funded by a budget shift from under-indexing maintenance spend. Review the numbers below — this requires Planner approval to execute."
+    },
+    {
+      "id": "mttr_vendor",
+      "keywords": ["mttr", "average repair", "repair time", "by vendor", "vendor performance", "which vendor is fastest", "slowest vendor"],
+      "grounding": "cached analytics",
+      "answer": "Mean MTTR by field vendor over the last 90 days:\n\n• Bayview Field Ops — 4.5 hrs (236 repairs)\n• LuzonLink Field Services — 4.9 hrs (557)\n• ArcNet Services — 4.9 hrs (282)\n• MetroFiber Works — 5.1 hrs (382)\n\nBayview is fastest; MetroFiber trails. (Free-form breakdowns like MTTR by vendor for VIP accounts are answered live via the run_sql tool — this cached summary is served in canned mode.)"
+    },
+    {
+      "id": "lift",
+      "keywords": ["lift", "holdout", "is it working", "measured impact", "learn", "outcome"],
+      "grounding": "learn cycle",
+      "answer": "Measured lift versus the 10% holdout is +17.5 percentage points on the retention-relevant outcome rate: acted lines are recovering in-window and being saved at a materially higher rate than untouched holdout lines. The Learn screen tracks this over time and re-scores the queue when you run a learn cycle."
+    }
+  ],
+  "fallback": {
+    "grounding": "canned mode",
+    "answer": "I can help with the degraded-line queue, upstream faults, VIP exposure, unserved build zones, vendor MTTR, and measured lift — and I can draft dispatch, notify+credit, or build-tranche proposals for you to approve. Try one of the suggested prompts, or switch to LIVE mode (footer) to ask open-ended questions answered directly from the database."
+  }
+}
