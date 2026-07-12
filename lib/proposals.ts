@@ -171,6 +171,61 @@ export function draftProposalForCabinet(cabinetId: number): DraftedProposal | nu
   };
 }
 
+export function draftProposalForZone(zoneId: number): DraftedProposal | null {
+  const db = getDb();
+  const z = db
+    .prepare(
+      `SELECT z.id, z.code, z.district, z.kind, z.competitor_present,
+              z.new_residential_index, z.population_density, z.outage_active,
+              zs.build_propensity, zs.rank, zs.suppressed
+       FROM zones z JOIN zone_scores zs ON zs.zone_id = z.id
+       WHERE z.id = ? AND zs.model_version = (SELECT value FROM app_meta WHERE key='zone_model')`,
+    )
+    .get(zoneId) as
+    | {
+        id: number;
+        code: string;
+        district: string;
+        competitor_present: number;
+        new_residential_index: number;
+        population_density: number;
+        outage_active: number;
+        build_propensity: number;
+        rank: number;
+        suppressed: number;
+      }
+    | undefined;
+  if (!z) return null;
+
+  // Homes-passed estimate and build tranche capex, scaled by demand signals.
+  const homesPassed = Math.round(
+    (2000 + z.new_residential_index * z.population_density * 6000) / 50,
+  ) * 50;
+  const buildBudget = homesPassed * 2400; // capex per home passed (internal planning)
+  const budgetShift = Math.round((buildBudget * 0.4) / 100000) * 100000;
+
+  return {
+    kind: "build_tranche",
+    target_ref: `zone:${zoneId}`,
+    title: `Build tranche · ${z.code}`,
+    payload: {
+      zone: z.code,
+      district: z.district,
+      homes_passed: homesPassed,
+      build_budget_php: buildBudget,
+      budget_shift_php: budgetShift,
+      budget_shift_from: "under-indexing served maintenance",
+      suppressed: z.suppressed === 1,
+    },
+    rationale: `Zone ${z.code} (${z.district}) ranks #${z.rank} on build propensity — high new-residential index${z.competitor_present ? "" : " with no competitor present"} and strong density. Proposed build tranche of ~${homesPassed.toLocaleString()} homes passed, funded by a ₱${(budgetShift / 1_000_000).toFixed(1)}M budget shift from under-indexing maintenance spend.${z.suppressed ? " NOTE: zone currently suppressed by an active outage — build targeting should hold until the outage clears." : ""}`,
+    fields: [
+      { key: "homes_passed", label: "Homes passed", type: "number", value: homesPassed },
+      { key: "build_budget_php", label: "Build budget", type: "peso", value: buildBudget },
+      { key: "budget_shift_php", label: "Budget shift", type: "peso", value: budgetShift },
+    ],
+  };
+}
+
 // Persist a proposed proposal + audit entry.
 export function createProposal(
   d: { kind: ProposalKind; target_ref: string; payload: Record<string, unknown>; rationale: string },

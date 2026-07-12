@@ -12,11 +12,13 @@ import { peso } from "@/lib/format";
 export function ProposalDrawer({
   lineId,
   cabinetId,
+  zoneId,
   onClose,
   onDone,
 }: {
   lineId?: number;
   cabinetId?: number;
+  zoneId?: number;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -34,7 +36,7 @@ export function ProposalDrawer({
     fetch("/api/proposals/draft", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ lineId, cabinetId }),
+      body: JSON.stringify({ lineId, cabinetId, zoneId }),
     })
       .then((r) => r.json())
       .then((d: DraftedProposal) => {
@@ -49,7 +51,7 @@ export function ProposalDrawer({
     return () => {
       alive = false;
     };
-  }, [lineId, cabinetId]);
+  }, [lineId, cabinetId, zoneId]);
 
   const allowed = draft ? canApprove(role, draft.kind) : false;
 

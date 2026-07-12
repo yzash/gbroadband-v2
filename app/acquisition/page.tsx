@@ -1,9 +1,16 @@
 import { PageHeader } from "@/components/ui";
+import { AcquisitionView } from "@/components/AcquisitionView";
+
+export const dynamic = "force-dynamic";
+
 export default function AcquisitionPage() {
   return (
     <div>
-      <PageHeader title="Acquisition" subtitle="Same loop, different configuration." />
-      <div className="p-8"><p className="text-sm text-muted">Zone grid lands in M4.</p></div>
+      <PageHeader
+        title="Acquisition"
+        subtitle="Build-propensity targeting across unserved zones"
+      />
+      <AcquisitionView />
     </div>
   );
 }

@@ -461,6 +461,48 @@ function safeJson(s: string): unknown {
   }
 }
 
+export interface ZoneTile {
+  id: number;
+  code: string;
+  district: string;
+  kind: "served" | "unserved";
+  build_propensity: number;
+  rank: number;
+  suppressed: number;
+  competitor_present: number;
+  new_residential_index: number;
+  population_density: number;
+  outage_active: number;
+}
+
+export interface AcquisitionData {
+  tiles: ZoneTile[]; // all zones for the SVG grid
+  ranked: ZoneTile[]; // unserved, ranked by propensity
+  model: string;
+}
+
+export function getAcquisitionData(): AcquisitionData {
+  ensureSeeded();
+  const db = getDb();
+  const model = zoneModel();
+  const tiles = db
+    .prepare(
+      `SELECT z.id, z.code, z.district, z.kind,
+              zs.build_propensity, zs.rank, zs.suppressed,
+              z.competitor_present, z.new_residential_index, z.population_density, z.outage_active
+       FROM zones z
+       JOIN zone_scores zs ON zs.zone_id = z.id AND zs.model_version = ?
+       ORDER BY z.district, z.code`,
+    )
+    .all(model) as ZoneTile[];
+
+  const ranked = tiles
+    .filter((t) => t.kind === "unserved")
+    .sort((a, b) => a.rank - b.rank);
+
+  return { tiles, ranked, model };
+}
+
 export interface DebugData {
   now: string;
   counts: { table: string; count: number }[];
