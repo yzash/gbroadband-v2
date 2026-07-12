@@ -1,30 +1,30 @@
-# Fly.io config. Set your own app name (or let `fly launch` set it), then:
-#   fly volumes create sdal_data --size 1 --region sin
-#   fly deploy
-# Set live Gemini with:  fly secrets set GEMINI_API_KEY=... DEMO_MODE=live
+# fly.toml app configuration file generated for gbroadband-v2 on 2026-07-12T14:22:05Z
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
 
-app = "sdal-demo"
-primary_region = "sin" # Singapore — closest Fly region to Metro Manila
+app = 'gbroadband-v2'
+primary_region = 'ams'
 
 [build]
 
 [env]
-  DATA_DIR = "/data"
-  DEMO_MODE = "canned"
-  GEMINI_MODEL = "gemini-2.0-flash"
-  PORT = "3000"
+  DATA_DIR = '/data'
+  DEMO_MODE = 'canned'
+  GEMINI_MODEL = 'gemini-2.0-flash'
+  PORT = '3000'
+
+[[mounts]]
+  source = 'sdal_data'
+  destination = '/data'
 
 [http_service]
-  internal_port = 3000
+  internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
 
-[[mounts]]
-  source = "sdal_data"
-  destination = "/data"
-
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
+  size = 'shared-cpu-1x'
+  memory = '512mb'
