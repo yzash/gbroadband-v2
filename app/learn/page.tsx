@@ -1,9 +1,16 @@
 import { PageHeader } from "@/components/ui";
+import { LearnView } from "@/components/LearnView";
+
+export const dynamic = "force-dynamic";
+
 export default function LearnPage() {
   return (
     <div>
-      <PageHeader title="Learn" subtitle="Lift vs holdout" />
-      <div className="p-8"><p className="text-sm text-muted">Lands in M6.</p></div>
+      <PageHeader
+        title="Learn"
+        subtitle="Approved outcomes feed back — scores re-rank, lift is measured against a holdout"
+      />
+      <LearnView />
     </div>
   );
 }

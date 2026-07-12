@@ -20,14 +20,48 @@ export interface FactorContribution {
   weight: number; // 0..1 relative contribution to churn_risk
 }
 
-// Decompose churn_risk into named factor contributions for the "why" panel.
-export function churnFactors(input: {
-  hoursInDegradation: number;
+// Model weights — the learn cycle tunes these from observed outcomes, which
+// re-ranks the queue (§6.6). `gen` is the model generation (r3 → r4 …).
+export interface Weights {
+  degradation: number;
   vip: number;
   arpu: number;
-  tenureMonths: number;
-  priorTickets: number;
-}): { churnRisk: number; factors: FactorContribution[] } {
+  tenure: number;
+  tickets: number;
+}
+
+export const BASE_WEIGHTS: Weights = {
+  degradation: 2.7,
+  vip: 0.55,
+  arpu: 0.45,
+  tenure: 0.75,
+  tickets: 0.6,
+};
+
+// Each learn generation nudges weights toward the signals that predicted
+// good outcomes (degradation urgency + prior-ticket recurrence + VIP value).
+export function weightsForGeneration(gen: number): Weights {
+  const steps = Math.max(0, gen - 3); // r3 is the baseline
+  return {
+    degradation: BASE_WEIGHTS.degradation + steps * 0.28,
+    vip: BASE_WEIGHTS.vip + steps * 0.14,
+    arpu: BASE_WEIGHTS.arpu - steps * 0.05,
+    tenure: BASE_WEIGHTS.tenure + steps * 0.05,
+    tickets: BASE_WEIGHTS.tickets + steps * 0.2,
+  };
+}
+
+// Decompose churn_risk into named factor contributions for the "why" panel.
+export function churnFactors(
+  input: {
+    hoursInDegradation: number;
+    vip: number;
+    arpu: number;
+    tenureMonths: number;
+    priorTickets: number;
+  },
+  weights: Weights = BASE_WEIGHTS,
+): { churnRisk: number; factors: FactorContribution[] } {
   const hoursNorm = clamp(input.hoursInDegradation / 8);
   const arpuBand = clamp((input.arpu - 800) / 2000);
   const tenureNorm = clamp(input.tenureMonths / 48);
@@ -35,11 +69,11 @@ export function churnFactors(input: {
 
   const terms = {
     base: -1.15,
-    degradation: 2.7 * hoursNorm,
-    vip: 0.55 * input.vip,
-    arpu: 0.45 * arpuBand,
-    tenure: -0.75 * tenureNorm,
-    tickets: 0.6 * ticketsNorm,
+    degradation: weights.degradation * hoursNorm,
+    vip: weights.vip * input.vip,
+    arpu: weights.arpu * arpuBand,
+    tenure: -weights.tenure * tenureNorm,
+    tickets: weights.tickets * ticketsNorm,
   };
   const z =
     terms.base +
@@ -115,6 +149,7 @@ export interface ScoreResult {
 export function computeLineScores(
   db: Database.Database,
   now: Date,
+  weights: Weights = BASE_WEIGHTS,
 ): ScoreResult[] {
   const lines = db
     .prepare(
@@ -215,13 +250,16 @@ export function computeLineScores(
         ? (now.getTime() - new Date(degradedSince).getTime()) / HOUR_MS
         : 0;
 
-    const { churnRisk } = churnFactors({
-      hoursInDegradation: hoursInDeg,
-      vip: line.vip,
-      arpu: line.arpu,
-      tenureMonths: line.tenure_months,
-      priorTickets: ticketCounts.get(line.id) || 0,
-    });
+    const { churnRisk } = churnFactors(
+      {
+        hoursInDegradation: hoursInDeg,
+        vip: line.vip,
+        arpu: line.arpu,
+        tenureMonths: line.tenure_months,
+        priorTickets: ticketCounts.get(line.id) || 0,
+      },
+      weights,
+    );
 
     prelim.set(line.id, {
       line_id: line.id,
@@ -270,8 +308,9 @@ export function writeScores(
   modelVersion: string,
   now: Date,
   holdout: Map<number, number>,
+  weights: Weights = BASE_WEIGHTS,
 ): ScoreResult[] {
-  const results = computeLineScores(db, now);
+  const results = computeLineScores(db, now, weights);
 
   // Rank: composite desc, VIP tie-break, ARPU tie-break (§5.3).
   const meta = new Map(

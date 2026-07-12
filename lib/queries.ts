@@ -436,6 +436,67 @@ export function getCabinetDetail(cabinetId: number): CabinetDetail | null {
   };
 }
 
+export interface OverviewData {
+  lines_monitored: number;
+  degraded_now: number;
+  in_window: number;
+  past_window: number;
+  proposals_awaiting: number;
+  lift_pct: number;
+  model: string;
+  loop: { stage: string; last_run: string | null }[];
+  activity: AuditEntry[];
+}
+
+export function getOverview(): OverviewData {
+  ensureSeeded();
+  const db = getDb();
+  const now = getNow(db);
+  const threshold = getWindowThreshold();
+
+  const linesMonitored = (db.prepare("SELECT COUNT(*) c FROM lines").get() as { c: number }).c;
+  const degradedRows = db
+    .prepare("SELECT degraded_since FROM line_runtime WHERE degraded = 1")
+    .all() as { degraded_since: string | null }[];
+  let inWindow = 0;
+  let pastWindow = 0;
+  for (const r of degradedRows) {
+    const hrs = r.degraded_since
+      ? (now.getTime() - new Date(r.degraded_since).getTime()) / HOUR_MS
+      : 0;
+    if (hrs >= threshold) pastWindow++;
+    else inWindow++;
+  }
+  const awaiting = (
+    db.prepare("SELECT COUNT(*) c FROM proposals WHERE status = 'proposed'").get() as { c: number }
+  ).c;
+  const liftRaw = metaValue("lift_current");
+  const lift = liftRaw ? Number(liftRaw) : 0;
+
+  const loop = [
+    { stage: "Sense", last_run: metaValue("sense_last_run") },
+    { stage: "Decide", last_run: metaValue("decide_last_run") },
+    { stage: "Act", last_run: metaValue("act_last_run") },
+    { stage: "Learn", last_run: metaValue("learn_last_run") },
+  ];
+
+  const activity = db
+    .prepare("SELECT * FROM audit_log ORDER BY ts DESC LIMIT 12")
+    .all() as AuditEntry[];
+
+  return {
+    lines_monitored: linesMonitored,
+    degraded_now: degradedRows.length,
+    in_window: inWindow,
+    past_window: pastWindow,
+    proposals_awaiting: awaiting,
+    lift_pct: lift,
+    model: currentModel(),
+    loop,
+    activity,
+  };
+}
+
 export function getProposals(): (Proposal & { payload: unknown })[] {
   ensureSeeded();
   const db = getDb();

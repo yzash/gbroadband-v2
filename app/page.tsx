@@ -1,4 +1,8 @@
 import { PageHeader } from "@/components/ui";
+import { OverviewView } from "@/components/OverviewView";
+import { ResetButton } from "@/components/ResetButton";
+
+export const dynamic = "force-dynamic";
 
 export default function OverviewPage() {
   return (
@@ -6,10 +10,9 @@ export default function OverviewPage() {
       <PageHeader
         title="Overview"
         subtitle="Sense → Decide → Act → Learn · closed-loop status"
+        right={<ResetButton />}
       />
-      <div className="p-8">
-        <p className="text-sm text-muted">Overview KPIs land in M6.</p>
-      </div>
+      <OverviewView />
     </div>
   );
 }

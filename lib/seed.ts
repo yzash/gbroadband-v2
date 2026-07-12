@@ -504,6 +504,40 @@ function seedHistory(
       insOutcome.run(null, lineId, outcomeKind, 1, recorded.toISOString());
     }
 
+    // A few in-flight 'proposed' proposals (awaiting approval) on current
+    // degraded on-site lines, so the Overview KPI + Proposals timeline are live.
+    const awaitingLines = db
+      .prepare(
+        `SELECT s.line_id FROM scores s JOIN line_runtime r ON r.line_id = s.line_id
+         WHERE r.degraded = 1 AND s.fix_type_pred = 'on_site'
+           AND s.model_version = ? ORDER BY s.rank LIMIT 3`,
+      )
+      .all(INITIAL_MODEL) as { line_id: number }[];
+    for (const { line_id } of awaitingLines) {
+      const created = new Date(now.getTime() - rng.uniform(3, 40) * 60 * 1000);
+      const info = insProp.run(
+        "dispatch",
+        `line:${line_id}`,
+        JSON.stringify({ window_hrs: 6, priority: "standard", status: "drafted" }),
+        "Auto-drafted on-site dispatch awaiting CX Ops approval.",
+        "proposed",
+        created.toISOString(),
+        null,
+        null,
+        null,
+      );
+      db.prepare(
+        `INSERT INTO audit_log (ts, actor, role, action, entity, detail_json) VALUES (?,?,?,?,?,?)`,
+      ).run(
+        created.toISOString(),
+        "system",
+        "system",
+        "proposal.created",
+        `proposal:${Number(info.lastInsertRowid)}`,
+        JSON.stringify({ kind: "dispatch", target_ref: `line:${line_id}` }),
+      );
+    }
+
     // A few rejected/edited proposals for the Proposals screen texture.
     for (let i = 0; i < 4; i++) {
       const lineId = rng.pick(actedLines);
