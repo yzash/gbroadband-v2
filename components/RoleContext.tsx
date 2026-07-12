@@ -44,11 +44,4 @@ export function useRole(): RoleState {
   return ctx;
 }
 
-// Which proposal kinds each role may approve (§6 role gating).
-export function canApprove(role: Role, kind: string): boolean {
-  if (role === "marketing") return false; // read-only
-  if (role === "cx_ops") return kind === "dispatch" || kind === "notify_credit";
-  if (role === "planner")
-    return kind === "build_tranche" || kind === "budget_shift";
-  return false;
-}
+export { canApprove } from "@/lib/roles";
